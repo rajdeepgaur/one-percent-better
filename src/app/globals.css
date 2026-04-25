@@ -1,26 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f2ec;
+  --foreground: #1d2420;
+  --surface: #fcfaf5;
+  --card: #fffcf8;
+  --muted: #697068;
+  --line: #d5ddd5;
+  --brand: #2b6a4a;
+  --brand-strong: #1f5138;
+  --accent: #d7e7d7;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-manrope);
+  --font-serif: var(--font-newsreader);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-manrope), sans-serif;
+}
+
+.grid-glow {
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(43, 106, 74, 0.14), transparent 35%),
+    radial-gradient(circle at 85% 0%, rgba(215, 231, 215, 0.7), transparent 35%),
+    linear-gradient(rgba(213, 221, 213, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(213, 221, 213, 0.35) 1px, transparent 1px);
+  background-size: auto, auto, 28px 28px, 28px 28px;
 }

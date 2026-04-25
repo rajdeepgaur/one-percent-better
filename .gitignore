@@ -1,41 +1,81 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
+# ------------------------------
+# Node / Package Managers
+# ------------------------------
+node_modules/
+.pnp
 .pnp.*
+
+# Yarn (Berry)
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
+# ------------------------------
+# Build / Cache / Coverage
+# ------------------------------
+.next/
+out/
+build/
+coverage/
+.turbo/
 
-# next.js
-/.next/
-/out/
+# TypeScript
+*.tsbuildinfo
 
-# production
-/build
+# ------------------------------
+# Environment / Secrets
+# ------------------------------
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
-# misc
-.DS_Store
-*.pem
+# Keep example env committed
+!.env.example
 
-# debug
+# ------------------------------
+# Logs
+# ------------------------------
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# ------------------------------
+# Hosting / Deploy
+# ------------------------------
+.vercel/
 
-# vercel
-.vercel
+# ------------------------------
+# Supabase local artifacts
+# ------------------------------
+supabase/.temp/
+supabase/.branches/
+supabase/.env
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ------------------------------
+# OS / Editor
+# ------------------------------
+.DS_Store
+Thumbs.db
+
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# ------------------------------
+# Keys / Certificates
+# ------------------------------
+*.pem
+
+# ------------------------------
+# Local AI agent notes
+# ------------------------------
+AGENTS.md
+CLAUDE.md

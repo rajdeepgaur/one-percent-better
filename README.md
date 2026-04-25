@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 1% Better
 
-## Getting Started
+Small progress compounds.
 
-First, run the development server:
+Private product. Not open source.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1% Better is a daily progress and accountability app focused on one core behavior:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+How did you get 1% better today?
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+This is not a habit-tracker grid or productivity dashboard. The product is designed around consistent daily showing-up, with a calm and motivating UX.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack
 
-## Learn More
+- Next.js (App Router)
+- React + TypeScript
+- Tailwind CSS
+- Supabase (Auth + Postgres + RLS)
+- Luxon (timezone-safe date logic)
+- TanStack Query (cached tab data for app-like navigation)
+- Sonner (toast feedback)
 
-To learn more about Next.js, take a look at the following resources:
+## Product Surfaces (Current)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Onboarding / Welcome
+	- Google OAuth sign in via Supabase Auth
+- Authenticated App Shell
+	- Persistent mobile bottom tabs: Today, My Journey, Profile
+- Today
+	- Daily check-in prompt and submission
+	- One entry per day (timezone-aware)
+	- Post-submit completed state
+	- Recent entries preview
+- My Journey
+	- Identity and streak context
+	- Stats cards (current streak, longest streak, total entries, active days)
+	- Weekly and monthly consistency
+	- Momentum summary
+	- Heatmap + journal timeline
+- Profile
+	- Editable display name
+	- Account details
+	- Sign out
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Core Product Rules
 
-## Deploy on Vercel
+- One daily entry per user local day
+- UTC storage, local timezone interpretation
+- Streak logic by user timezone day boundaries
+- Global streak model:
+	- first entry => streak 1
+	- checked in yesterday => +1
+	- skipped days => reset to 1
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Auth Flow
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- User signs in with Google via Supabase OAuth
+- Callback exchanges code for session
+- App routes under `/app/*` are protected
+- Session refresh/auth guard handled via proxy middleware
+
+## Navigation Model
+
+Authenticated product uses a persistent shell with bottom tabs:
+
+- `/app/today`
+- `/app/journey`
+- `/app/profile`
+
+The shell prefetches routes and tab data for smooth, app-like transitions.
+
+## UX / Voice
+
+The product tone is calm, encouraging, and non-punitive.
+
+Guiding principles:
+
+- Any progress counts
+- Consistency over perfection
+- Reduce guilt, increase momentum
+
