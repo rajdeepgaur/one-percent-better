@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,10 +10,12 @@ import { JournalTimeline } from "@/components/progress/journal-timeline";
 import { MomentumCard } from "@/components/progress/momentum-card";
 import { ProfileHeader } from "@/components/progress/profile-header";
 import { StatsCards } from "@/components/progress/stats-cards";
+import { FocusAreasPanel } from "@/components/focus-areas/focus-areas-panel";
 import { AppApiError, fetchJourneyData } from "@/lib/app-api";
 
 export function JourneyScreen() {
   const router = useRouter();
+  const [section, setSection] = useState<"journal" | "focus-areas">("journal");
 
   const query = useQuery({
     queryKey: ["tab", "journey"],
@@ -59,22 +61,55 @@ export function JourneyScreen() {
           <p className="mt-1 text-sm text-muted">Look how far you&apos;ve come.</p>
         </section>
 
-        <ProfileHeader
-          name={query.data.name}
-          joinedLabel={query.data.joinedLabel}
-          currentStreak={query.data.stats.currentStreak}
-        />
+        <section className="rounded-xl border border-line bg-card p-1">
+          <div className="grid grid-cols-2 gap-1 text-sm">
+            <button
+              type="button"
+              onClick={() => setSection("journal")}
+              className={`rounded-lg px-3 py-2 font-medium transition-colors ${
+                section === "journal"
+                  ? "bg-accent text-brand-strong"
+                  : "text-muted hover:bg-surface"
+              }`}
+            >
+              Journal
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection("focus-areas")}
+              className={`rounded-lg px-3 py-2 font-medium transition-colors ${
+                section === "focus-areas"
+                  ? "bg-accent text-brand-strong"
+                  : "text-muted hover:bg-surface"
+              }`}
+            >
+              Focus Areas
+            </button>
+          </div>
+        </section>
 
-        <StatsCards stats={query.data.stats} />
+        {section === "journal" ? (
+          <>
+            <ProfileHeader
+              name={query.data.name}
+              joinedLabel={query.data.joinedLabel}
+              currentStreak={query.data.stats.currentStreak}
+            />
 
-        <MomentumCard
-          momentumLabel={query.data.momentumLabel}
-          lastSevenDaysCount={query.data.stats.weeklyCheckedInDays}
-        />
+            <StatsCards stats={query.data.stats} />
 
-        <ConsistencyHeatmap cells={query.data.heatmapCells} />
+            <MomentumCard
+              momentumLabel={query.data.momentumLabel}
+              lastSevenDaysCount={query.data.stats.weeklyCheckedInDays}
+            />
 
-        <JournalTimeline entries={query.data.timelineEntries} />
+            <ConsistencyHeatmap cells={query.data.heatmapCells} />
+
+            <JournalTimeline entries={query.data.timelineEntries} />
+          </>
+        ) : (
+          <FocusAreasPanel focusAreas={query.data.focusAreas} />
+        )}
       </div>
     </main>
   );

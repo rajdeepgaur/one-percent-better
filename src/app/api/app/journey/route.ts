@@ -7,6 +7,11 @@ import {
   getMomentumLabel,
   getProfileDateLabel,
 } from "@/lib/progress-hub";
+import {
+  formatLocalDateLabel,
+  getFocusMomentumLabel,
+  getRecentActiveDaysCount,
+} from "@/lib/focus-areas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getLocalDateIso, resolveTimeZone } from "@/lib/timezone";
 
@@ -129,6 +134,66 @@ export async function GET() {
     category: entry.category,
   }));
 
+  const { data: focusAreasRows } = await supabase
+    .from("focus_areas")
+    .select("id, title, why, status")
+    .eq("user_id", user.id)
+    .neq("status", "archived")
+    .order("created_at", { ascending: false });
+
+  const focusAreas = focusAreasRows || [];
+  const focusAreaIds = focusAreas.map((focusArea) => focusArea.id);
+
+  let linkedRows: Array<{
+    local_entry_date: string;
+    entry_focus_areas:
+      | {
+          focus_area_id: string;
+        }
+      | Array<{
+          focus_area_id: string;
+        }>;
+  }> = [];
+
+  if (focusAreaIds.length > 0) {
+    const { data } = await supabase
+      .from("entries")
+      .select("local_entry_date, entry_focus_areas!inner(focus_area_id)")
+      .eq("user_id", user.id)
+      .in("entry_focus_areas.focus_area_id", focusAreaIds);
+
+    linkedRows = (data || []) as typeof linkedRows;
+  }
+
+  const byFocusArea = new Map<string, string[]>();
+  linkedRows.forEach((row) => {
+    const links = Array.isArray(row.entry_focus_areas)
+      ? row.entry_focus_areas
+      : [row.entry_focus_areas];
+
+    links.forEach((link) => {
+      const existing = byFocusArea.get(link.focus_area_id) || [];
+      existing.push(row.local_entry_date);
+      byFocusArea.set(link.focus_area_id, existing);
+    });
+  });
+
+  const focusAreaSummaries = focusAreas.map((focusArea) => {
+    const dates = byFocusArea.get(focusArea.id) || [];
+    const recentActiveDays = getRecentActiveDaysCount(dates, timeZone);
+    const lastWorkedOn = dates.length > 0 ? [...dates].sort().at(-1) || null : null;
+
+    return {
+      id: focusArea.id,
+      title: focusArea.title,
+      why: focusArea.why,
+      status: focusArea.status,
+      progressLogs: dates.length,
+      momentum: getFocusMomentumLabel(recentActiveDays),
+      lastWorkedOnLabel: formatLocalDateLabel(lastWorkedOn, timeZone),
+    };
+  });
+
   return NextResponse.json({
     status: "ok",
     data: {
@@ -139,6 +204,7 @@ export async function GET() {
       joinedLabel,
       heatmapCells,
       timelineEntries,
+      focusAreas: focusAreaSummaries,
     },
   });
 }

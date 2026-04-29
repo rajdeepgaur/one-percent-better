@@ -9,7 +9,16 @@ import { CHECKIN_CATEGORIES } from "@/lib/checkin";
 
 import { Button } from "@/components/ui/button";
 
-export function EntryForm() {
+type FocusAreaOption = {
+  id: string;
+  title: string;
+};
+
+type EntryFormProps = {
+  focusAreas: FocusAreaOption[];
+};
+
+export function EntryForm({ focusAreas }: EntryFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
@@ -30,6 +39,23 @@ export function EntryForm() {
     }
 
     return sessionStorage.getItem("today-entry-category") || "";
+  });
+  const [selectedFocusAreaIds, setSelectedFocusAreaIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") {
+      return [];
+    }
+
+    const stored = sessionStorage.getItem("today-entry-focus-areas");
+    if (!stored) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(stored) as string[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
   const categoryIds = useMemo(
     () =>
@@ -64,6 +90,7 @@ export function EntryForm() {
             content: trimmed,
             category: category || undefined,
             timezone,
+            focusAreaIds: selectedFocusAreaIds,
           }),
         });
 
@@ -107,8 +134,10 @@ export function EntryForm() {
         });
         setContent("");
         setCategory("");
+        setSelectedFocusAreaIds([]);
         sessionStorage.removeItem("today-entry-draft");
         sessionStorage.removeItem("today-entry-category");
+        sessionStorage.removeItem("today-entry-focus-areas");
         await queryClient.invalidateQueries({ queryKey: ["tab", "today"] });
         await queryClient.invalidateQueries({ queryKey: ["tab", "journey"] });
       } catch {
@@ -126,6 +155,23 @@ export function EntryForm() {
   useEffect(() => {
     sessionStorage.setItem("today-entry-category", category);
   }, [category]);
+
+  useEffect(() => {
+    sessionStorage.setItem(
+      "today-entry-focus-areas",
+      JSON.stringify(selectedFocusAreaIds)
+    );
+  }, [selectedFocusAreaIds]);
+
+  const toggleFocusArea = (focusAreaId: string) => {
+    setSelectedFocusAreaIds((current) => {
+      if (current.includes(focusAreaId)) {
+        return current.filter((id) => id !== focusAreaId);
+      }
+
+      return [...current, focusAreaId];
+    });
+  };
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
@@ -172,6 +218,39 @@ export function EntryForm() {
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold uppercase tracking-wide text-muted">
+          Which Focus Area did this move forward?
+        </legend>
+        {focusAreas.length === 0 ? (
+          <p className="text-xs text-muted">
+            Add Focus Areas from My Journey to connect your daily progress with direction.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {focusAreas.map((focusArea) => {
+              const selected = selectedFocusAreaIds.includes(focusArea.id);
+
+              return (
+                <button
+                  key={focusArea.id}
+                  type="button"
+                  onClick={() => toggleFocusArea(focusArea.id)}
+                  disabled={isPending}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    selected
+                      ? "border-brand bg-accent text-brand-strong"
+                      : "border-line bg-card text-foreground"
+                  }`}
+                >
+                  {focusArea.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </fieldset>
 
       <Button

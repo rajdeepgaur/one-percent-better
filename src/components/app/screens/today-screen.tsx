@@ -76,7 +76,7 @@ export function TodayScreen() {
               category={query.data.todayEntry.category}
             />
           ) : (
-            <EntryForm />
+            <EntryForm focusAreas={query.data.focusAreas} />
           )}
         </DailyCheckInCard>
 

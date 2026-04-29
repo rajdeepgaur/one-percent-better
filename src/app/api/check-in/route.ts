@@ -15,6 +15,7 @@ type CheckInPayload = {
   content?: string;
   category?: string;
   timezone?: string;
+  focusAreaIds?: string[];
 };
 
 export async function POST(request: Request) {
@@ -40,6 +41,14 @@ export async function POST(request: Request) {
     : null;
 
   const incomingTimeZone = payload?.timezone || "";
+  const incomingFocusAreaIds = Array.isArray(payload?.focusAreaIds)
+    ? payload?.focusAreaIds
+    : [];
+  const focusAreaIds = Array.from(new Set(incomingFocusAreaIds)).filter(Boolean);
+
+  if (focusAreaIds.length > 5) {
+    return NextResponse.json({ status: "validation_error" }, { status: 400 });
+  }
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -77,17 +86,47 @@ export async function POST(request: Request) {
     return NextResponse.json({ status: "duplicate" }, { status: 409 });
   }
 
-  const { error: insertEntryError } = await supabase.from("entries").insert({
-    user_id: user.id,
-    content: rawContent,
-    category,
-    visibility: "private",
-    timezone: timeZone,
-    local_entry_date: todayLocalDate,
-  });
+  if (focusAreaIds.length > 0) {
+    const { data: ownedFocusAreas } = await supabase
+      .from("focus_areas")
+      .select("id")
+      .eq("user_id", user.id)
+      .neq("status", "archived")
+      .in("id", focusAreaIds);
 
-  if (insertEntryError) {
+    if ((ownedFocusAreas || []).length !== focusAreaIds.length) {
+      return NextResponse.json({ status: "validation_error" }, { status: 400 });
+    }
+  }
+
+  const { data: insertedEntry, error: insertEntryError } = await supabase
+    .from("entries")
+    .insert({
+      user_id: user.id,
+      content: rawContent,
+      category,
+      visibility: "private",
+      timezone: timeZone,
+      local_entry_date: todayLocalDate,
+    })
+    .select("id")
+    .single();
+
+  if (insertEntryError || !insertedEntry) {
     return NextResponse.json({ status: "save_failed" }, { status: 500 });
+  }
+
+  if (focusAreaIds.length > 0) {
+    const { error: focusLinkError } = await supabase.from("entry_focus_areas").insert(
+      focusAreaIds.map((focusAreaId) => ({
+        entry_id: insertedEntry.id,
+        focus_area_id: focusAreaId,
+      }))
+    );
+
+    if (focusLinkError) {
+      return NextResponse.json({ status: "save_failed" }, { status: 500 });
+    }
   }
 
   const { data: streak } = await supabase

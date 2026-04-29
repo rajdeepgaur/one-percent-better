@@ -15,6 +15,20 @@ export type TodayData = {
     category: string | null;
     local_entry_date: string;
   }>;
+  focusAreas: Array<{
+    id: string;
+    title: string;
+  }>;
+};
+
+export type FocusAreaSummary = {
+  id: string;
+  title: string;
+  why: string | null;
+  status: "active" | "paused" | "completed";
+  progressLogs: number;
+  momentum: "Low Momentum" | "Steady Momentum" | "Strong Momentum";
+  lastWorkedOnLabel: string;
 };
 
 export type JourneyData = {
@@ -41,6 +55,25 @@ export type JourneyData = {
     content: string;
     category: string | null;
   }>;
+  focusAreas: FocusAreaSummary[];
+};
+
+export type FocusAreaDetail = {
+  id: string;
+  title: string;
+  why: string | null;
+  status: "active" | "paused" | "completed" | "archived";
+  momentum: "Low Momentum" | "Steady Momentum" | "Strong Momentum";
+  progressLogs: number;
+  daysActive: number;
+  lastWorkedOnLabel: string;
+  entries: Array<{
+    id: string;
+    content: string;
+    category: string | null;
+    localEntryDate: string;
+    dateLabel: string;
+  }>;
 };
 
 export type ProfileData = {
@@ -59,6 +92,10 @@ export async function fetchJourneyData() {
 
 export async function fetchProfileData() {
   return fetchTabData<ProfileData>("/api/app/profile");
+}
+
+export async function fetchFocusAreaDetail(focusAreaId: string) {
+  return fetchTabData<FocusAreaDetail>(`/api/app/focus-areas/${focusAreaId}`);
 }
 
 async function fetchTabData<T>(url: string) {

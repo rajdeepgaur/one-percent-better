@@ -43,6 +43,13 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(5);
 
+  const { data: focusAreas } = await supabase
+    .from("focus_areas")
+    .select("id, title")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .order("created_at", { ascending: false });
+
   return NextResponse.json({
     status: "ok",
     data: {
@@ -51,6 +58,7 @@ export async function GET() {
       currentStreak: streakRow?.current_streak || 0,
       todayEntry: todayEntry || null,
       recentEntries: recentEntriesData || [],
+      focusAreas: focusAreas || [],
     },
   });
 }
