@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 
 import { BottomTabNav } from "@/components/app/bottom-tab-nav";
-import { fetchJourneyData, fetchProfileData, fetchTodayData } from "@/lib/app-api";
+import { fetchJourneyData, fetchProfileData } from "@/lib/app-api";
 
 type AppShellProps = {
   children: ReactNode;
@@ -43,19 +43,29 @@ export function AppShell({ children }: AppShellProps) {
     }
   }, [pathname]);
 
+  // Prefetch Journey and Profile in the background AFTER Today screen mounts
+  // This ensures Today gets full network bandwidth for initial load
   useEffect(() => {
-    queryClient.prefetchQuery({
-      queryKey: ["tab", "today"],
-      queryFn: fetchTodayData,
-    });
-    queryClient.prefetchQuery({
-      queryKey: ["tab", "journey"],
-      queryFn: fetchJourneyData,
-    });
-    queryClient.prefetchQuery({
-      queryKey: ["tab", "profile"],
-      queryFn: fetchProfileData,
-    });
+    const prefetchOtherTabs = () => {
+      queryClient.prefetchQuery({
+        queryKey: ["tab", "journey"],
+        queryFn: fetchJourneyData,
+      });
+      queryClient.prefetchQuery({
+        queryKey: ["tab", "profile"],
+        queryFn: fetchProfileData,
+      });
+    };
+
+    // Use requestIdleCallback to defer prefetch until browser is idle
+    // Falls back to setTimeout for browsers without requestIdleCallback support
+    if ("requestIdleCallback" in window) {
+      const id = requestIdleCallback(prefetchOtherTabs, { timeout: 2000 });
+      return () => cancelIdleCallback(id);
+    } else {
+      const timeoutId = setTimeout(prefetchOtherTabs, 500);
+      return () => clearTimeout(timeoutId);
+    }
   }, [queryClient]);
 
   useEffect(() => {
