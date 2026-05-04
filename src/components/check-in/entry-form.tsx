@@ -68,6 +68,10 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
     []
   );
 
+  const openFocusAreas = () => {
+    router.push("/app/journey?section=focus-areas");
+  };
+
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -225,9 +229,18 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
           Which Focus Area did this move forward?
         </legend>
         {focusAreas.length === 0 ? (
-          <p className="text-xs text-muted">
-            Add Focus Areas from My Journey to connect your daily progress with direction.
-          </p>
+          <div className="rounded-xl border border-dashed border-line bg-surface p-4 text-sm text-muted">
+            <p>Add a Focus Area to connect daily progress with direction.</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openFocusAreas}
+              className="mt-3 rounded-full"
+            >
+              Add Focus Area
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             {focusAreas.map((focusArea) => {
@@ -249,6 +262,15 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
                 </button>
               );
             })}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openFocusAreas}
+              className="rounded-full"
+            >
+              Add Focus Area
+            </Button>
           </div>
         )}
       </fieldset>

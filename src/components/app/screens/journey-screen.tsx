@@ -13,9 +13,13 @@ import { StatsCards } from "@/components/progress/stats-cards";
 import { FocusAreasPanel } from "@/components/focus-areas/focus-areas-panel";
 import { AppApiError, fetchJourneyData } from "@/lib/app-api";
 
-export function JourneyScreen() {
+type JourneyScreenProps = {
+  initialSection?: "journal" | "focus-areas";
+};
+
+export function JourneyScreen({ initialSection = "journal" }: JourneyScreenProps) {
   const router = useRouter();
-  const [section, setSection] = useState<"journal" | "focus-areas">("journal");
+  const [section, setSection] = useState<"journal" | "focus-areas">(initialSection);
 
   const query = useQuery({
     queryKey: ["tab", "journey"],
@@ -27,6 +31,13 @@ export function JourneyScreen() {
       router.replace("/");
     }
   }, [query.error, router]);
+
+  const setSectionAndUrl = (nextSection: "journal" | "focus-areas") => {
+    setSection(nextSection);
+
+    const queryString = nextSection === "focus-areas" ? "?section=focus-areas" : "";
+    router.replace(`/app/journey${queryString}`, { scroll: false });
+  };
 
   if (query.isLoading) {
     return (
@@ -65,7 +76,7 @@ export function JourneyScreen() {
           <div className="grid grid-cols-2 gap-1 text-sm">
             <button
               type="button"
-              onClick={() => setSection("journal")}
+              onClick={() => setSectionAndUrl("journal")}
               className={`rounded-lg px-3 py-2 font-medium transition-colors ${
                 section === "journal"
                   ? "bg-accent text-brand-strong"
@@ -76,7 +87,7 @@ export function JourneyScreen() {
             </button>
             <button
               type="button"
-              onClick={() => setSection("focus-areas")}
+              onClick={() => setSectionAndUrl("focus-areas")}
               className={`rounded-lg px-3 py-2 font-medium transition-colors ${
                 section === "focus-areas"
                   ? "bg-accent text-brand-strong"

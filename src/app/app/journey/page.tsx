@@ -1,5 +1,12 @@
 import { JourneyScreen } from "@/components/app/screens/journey-screen";
 
-export default function JourneyPage() {
-  return <JourneyScreen />;
+type JourneyPageProps = {
+  searchParams?: Promise<{
+    section?: string;
+  }>;
+};
+
+export default async function JourneyPage({ searchParams }: JourneyPageProps) {
+  const params = (await searchParams) ?? {};
+  return <JourneyScreen initialSection={params.section === "focus-areas" ? "focus-areas" : "journal"} />;
 }
