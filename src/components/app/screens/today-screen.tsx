@@ -4,19 +4,20 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
+import { TodaySkeleton } from "@/components/app/screen-skeletons";
 import { DailyCheckInCard } from "@/components/check-in/daily-checkin-card";
 import { EntryForm } from "@/components/check-in/entry-form";
 import { RecentEntries } from "@/components/check-in/recent-entries";
 import { StreakHeader } from "@/components/check-in/streak-header";
 import { SuccessState } from "@/components/check-in/success-state";
 import { TimezoneCapture } from "@/components/check-in/timezone-capture";
-import { AppApiError, fetchTodayData } from "@/lib/app-api";
+import { AppApiError, fetchTodayData, queryKeys } from "@/lib/app-api";
 
 export function TodayScreen() {
   const router = useRouter();
 
   const query = useQuery({
-    queryKey: ["tab", "today"],
+    queryKey: queryKeys.today,
     queryFn: fetchTodayData,
   });
 
@@ -27,15 +28,7 @@ export function TodayScreen() {
   }, [query.error, router]);
 
   if (query.isLoading) {
-    return (
-      <main className="min-h-screen bg-background px-5 py-8 sm:px-8">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-5">
-          <div className="h-28 animate-pulse rounded-2xl border border-line bg-card" />
-          <div className="h-72 animate-pulse rounded-2xl border border-line bg-surface" />
-          <div className="h-44 animate-pulse rounded-2xl border border-line bg-card" />
-        </div>
-      </main>
-    );
+    return <TodaySkeleton />;
   }
 
   if (!query.data) {

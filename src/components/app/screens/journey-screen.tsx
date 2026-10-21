@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
+import { JourneySkeleton } from "@/components/app/screen-skeletons";
 import { TimezoneCapture } from "@/components/check-in/timezone-capture";
 import { ConsistencyHeatmap } from "@/components/progress/consistency-heatmap";
 import { JournalTimeline } from "@/components/progress/journal-timeline";
@@ -11,7 +12,7 @@ import { MomentumCard } from "@/components/progress/momentum-card";
 import { ProfileHeader } from "@/components/progress/profile-header";
 import { StatsCards } from "@/components/progress/stats-cards";
 import { FocusAreasPanel } from "@/components/focus-areas/focus-areas-panel";
-import { AppApiError, fetchJourneyData } from "@/lib/app-api";
+import { AppApiError, fetchJourneyData, queryKeys } from "@/lib/app-api";
 
 type JourneyScreenProps = {
   initialSection?: "journal" | "focus-areas";
@@ -22,7 +23,7 @@ export function JourneyScreen({ initialSection = "journal" }: JourneyScreenProps
   const [section, setSection] = useState<"journal" | "focus-areas">(initialSection);
 
   const query = useQuery({
-    queryKey: ["tab", "journey"],
+    queryKey: queryKeys.journey,
     queryFn: fetchJourneyData,
   });
 
@@ -35,21 +36,13 @@ export function JourneyScreen({ initialSection = "journal" }: JourneyScreenProps
   const setSectionAndUrl = (nextSection: "journal" | "focus-areas") => {
     setSection(nextSection);
 
+    // Native history keeps the URL shareable without re-running the server page (and its data load).
     const queryString = nextSection === "focus-areas" ? "?section=focus-areas" : "";
-    router.replace(`/app/journey${queryString}`, { scroll: false });
+    window.history.replaceState(null, "", `/app/journey${queryString}`);
   };
 
   if (query.isLoading) {
-    return (
-      <main className="min-h-screen bg-background px-5 py-8 sm:px-8">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-5">
-          <div className="h-24 animate-pulse rounded-2xl border border-line bg-card" />
-          <div className="h-36 animate-pulse rounded-2xl border border-line bg-card" />
-          <div className="h-44 animate-pulse rounded-2xl border border-line bg-card" />
-          <div className="h-48 animate-pulse rounded-2xl border border-line bg-card" />
-        </div>
-      </main>
-    );
+    return <JourneySkeleton />;
   }
 
   if (!query.data) {

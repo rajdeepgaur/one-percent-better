@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { CircleCheckBig, UserRound, Waypoints } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -15,15 +14,6 @@ const tabs = [
 
 export function BottomTabNav() {
   const pathname = usePathname();
-  const router = useRouter();
-
-  useEffect(() => {
-    tabs
-      .filter((tab) => tab.href !== pathname)
-      .forEach((tab) => {
-        router.prefetch(tab.href);
-      });
-  }, [pathname, router]);
 
   return (
     <nav
@@ -40,7 +30,6 @@ export function BottomTabNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              prefetch
               scroll={false}
               className={cn(
                 "flex flex-col items-center justify-center rounded-xl px-2 py-2 text-xs font-medium transition-colors",

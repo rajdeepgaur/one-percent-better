@@ -3,10 +3,11 @@
 import { useEffect, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ProfileSkeleton } from "@/components/app/screen-skeletons";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { AppApiError, fetchProfileData, type ProfileData } from "@/lib/app-api";
+import { AppApiError, fetchProfileData, queryKeys, type ProfileData } from "@/lib/app-api";
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function ProfileScreen() {
   const [isSavingName, startSaveName] = useTransition();
 
   const query = useQuery({
-    queryKey: ["tab", "profile"],
+    queryKey: queryKeys.profile,
     queryFn: fetchProfileData,
   });
 
@@ -125,15 +126,7 @@ export function ProfileScreen() {
   };
 
   if (query.isLoading) {
-    return (
-      <main className="min-h-screen bg-background px-5 py-8 sm:px-8">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-5">
-          <div className="h-24 animate-pulse rounded-2xl border border-line bg-card" />
-          <div className="h-36 animate-pulse rounded-2xl border border-line bg-surface" />
-          <div className="h-28 animate-pulse rounded-2xl border border-line bg-card" />
-        </div>
-      </main>
-    );
+    return <ProfileSkeleton />;
   }
 
   if (!query.data) {

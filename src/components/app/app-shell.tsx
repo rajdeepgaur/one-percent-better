@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 
 import { BottomTabNav } from "@/components/app/bottom-tab-nav";
-import { fetchJourneyData, fetchProfileData } from "@/lib/app-api";
+import { getQueryClient } from "@/lib/query-client";
 
 type AppShellProps = {
   children: ReactNode;
@@ -13,19 +13,7 @@ type AppShellProps = {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000,
-            gcTime: 10 * 60 * 1000,
-            refetchOnWindowFocus: false,
-            retry: 1,
-          },
-        },
-      })
-  );
+  const queryClient = getQueryClient();
 
   useEffect(() => {
     const key = `tab-scroll:${pathname}`;
@@ -42,31 +30,6 @@ export function AppShell({ children }: AppShellProps) {
       });
     }
   }, [pathname]);
-
-  // Prefetch Journey and Profile in the background AFTER Today screen mounts
-  // This ensures Today gets full network bandwidth for initial load
-  useEffect(() => {
-    const prefetchOtherTabs = () => {
-      queryClient.prefetchQuery({
-        queryKey: ["tab", "journey"],
-        queryFn: fetchJourneyData,
-      });
-      queryClient.prefetchQuery({
-        queryKey: ["tab", "profile"],
-        queryFn: fetchProfileData,
-      });
-    };
-
-    // Use requestIdleCallback to defer prefetch until browser is idle
-    // Falls back to setTimeout for browsers without requestIdleCallback support
-    if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(prefetchOtherTabs, { timeout: 2000 });
-      return () => cancelIdleCallback(id);
-    } else {
-      const timeoutId = setTimeout(prefetchOtherTabs, 500);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [queryClient]);
 
   useEffect(() => {
     return () => {

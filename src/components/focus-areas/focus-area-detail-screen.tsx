@@ -5,9 +5,10 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
+import { FocusAreaDetailSkeleton } from "@/components/app/screen-skeletons";
 import { EntryCard } from "@/components/progress/entry-card";
 import { Button } from "@/components/ui/button";
-import { AppApiError, fetchFocusAreaDetail } from "@/lib/app-api";
+import { AppApiError, fetchFocusAreaDetail, queryKeys } from "@/lib/app-api";
 
 type FocusAreaDetailScreenProps = {
   focusAreaId: string;
@@ -17,7 +18,7 @@ export function FocusAreaDetailScreen({ focusAreaId }: FocusAreaDetailScreenProp
   const router = useRouter();
 
   const query = useQuery({
-    queryKey: ["focus-area", focusAreaId],
+    queryKey: queryKeys.focusArea(focusAreaId),
     queryFn: () => fetchFocusAreaDetail(focusAreaId),
   });
 
@@ -28,15 +29,7 @@ export function FocusAreaDetailScreen({ focusAreaId }: FocusAreaDetailScreenProp
   }, [query.error, router]);
 
   if (query.isLoading) {
-    return (
-      <main className="min-h-screen bg-background px-5 py-8 sm:px-8">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-          <div className="h-28 animate-pulse rounded-2xl border border-line bg-card" />
-          <div className="h-20 animate-pulse rounded-2xl border border-line bg-surface" />
-          <div className="h-64 animate-pulse rounded-2xl border border-line bg-card" />
-        </div>
-      </main>
-    );
+    return <FocusAreaDetailSkeleton />;
   }
 
   if (!query.data) {

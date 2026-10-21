@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 
-import {
-  formatLocalDateLabel,
-  getFocusMomentumLabel,
-  getRecentActiveDaysCount,
-} from "@/lib/focus-areas";
-import { getProfileDateLabel } from "@/lib/progress-hub";
+import { getAuthedContext, getFocusAreaDetail } from "@/lib/server/app-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getLocalDateIso, resolveTimeZone } from "@/lib/timezone";
 
 const TITLE_MIN = 2;
 const TITLE_MAX = 80;
@@ -25,68 +19,21 @@ type RouteContext = {
 
 export async function GET(_request: Request, context: RouteContext) {
   const { focusAreaId } = await context.params;
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const authed = await getAuthedContext();
 
-  if (!user) {
+  if (!authed) {
     return NextResponse.json({ status: "session_expired" }, { status: 401 });
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("timezone")
-    .eq("id", user.id)
-    .maybeSingle();
+  const data = await getFocusAreaDetail(authed, focusAreaId);
 
-  const timeZone = resolveTimeZone(profile?.timezone);
-  const todayLocalDate = getLocalDateIso(timeZone);
-
-  const { data: focusArea } = await supabase
-    .from("focus_areas")
-    .select("id, title, why, status, created_at")
-    .eq("id", focusAreaId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!focusArea) {
+  if (!data) {
     return NextResponse.json({ status: "not_found" }, { status: 404 });
   }
 
-  const { data: entryRows } = await supabase
-    .from("entries")
-    .select("id, content, category, local_entry_date, created_at, entry_focus_areas!inner(focus_area_id)")
-    .eq("user_id", user.id)
-    .eq("entry_focus_areas.focus_area_id", focusAreaId)
-    .order("created_at", { ascending: false });
-
-  const entries = (entryRows || []).map((row) => ({
-    id: row.id,
-    content: row.content,
-    category: row.category,
-    localEntryDate: row.local_entry_date,
-    dateLabel: getProfileDateLabel(row.local_entry_date, timeZone, todayLocalDate),
-  }));
-
-  const dates = entries.map((entry) => entry.localEntryDate);
-  const distinctDays = new Set(dates).size;
-  const recentActiveDays = getRecentActiveDaysCount(dates, timeZone);
-  const lastWorkedOn = dates.length > 0 ? [...dates].sort().at(-1) || null : null;
-
   return NextResponse.json({
     status: "ok",
-    data: {
-      id: focusArea.id,
-      title: focusArea.title,
-      why: focusArea.why,
-      status: focusArea.status,
-      momentum: getFocusMomentumLabel(recentActiveDays),
-      progressLogs: entries.length,
-      daysActive: distinctDays,
-      lastWorkedOnLabel: formatLocalDateLabel(lastWorkedOn, timeZone),
-      entries,
-    },
+    data,
   });
 }
 

@@ -82,6 +82,14 @@ export type ProfileData = {
   joinedLabel: string;
 };
 
+// Shared by server prefetching and client useQuery — they must match for hydration to work.
+export const queryKeys = {
+  today: ["tab", "today"] as const,
+  journey: ["tab", "journey"] as const,
+  profile: ["tab", "profile"] as const,
+  focusArea: (focusAreaId: string) => ["focus-area", focusAreaId] as const,
+};
+
 export async function fetchTodayData() {
   return fetchTabData<TodayData>("/api/app/today");
 }
