@@ -12,6 +12,7 @@ import {
   getFocusMomentumLabel,
   getRecentActiveDaysCount,
 } from "@/lib/focus-areas";
+import type { PendoVisitor } from "@/lib/pendo";
 import {
   buildHeatmapCells,
   buildStatsSummary,
@@ -282,6 +283,34 @@ export async function getProfileData({ supabase, user }: AuthedContext): Promise
     displayName,
     email,
     joinedLabel,
+  };
+}
+
+export async function getPendoVisitor({ supabase, user }: AuthedContext): Promise<PendoVisitor> {
+  const [{ data: profile }, { data: streak }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("email, name, timezone, created_at, updated_at")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("streaks")
+      .select("current_streak, longest_streak, last_entry_date")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  return {
+    id: user.id,
+    email: profile?.email || user.email || undefined,
+    full_name:
+      profile?.name || user.user_metadata.full_name || user.user_metadata.name || undefined,
+    timezone: profile?.timezone || undefined,
+    createdAt: profile?.created_at || undefined,
+    updatedAt: profile?.updated_at || undefined,
+    currentStreak: streak?.current_streak || 0,
+    longestStreak: streak?.longest_streak || 0,
+    lastEntryDate: streak?.last_entry_date || undefined,
   };
 }
 
