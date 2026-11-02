@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { CHECKIN_CATEGORIES } from "@/lib/checkin";
+import { trackPendoEvent } from "@/lib/pendo";
 
 import { Button } from "@/components/ui/button";
 
@@ -83,6 +84,17 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
       return;
     }
 
+    // Pendo: check-in submission that the API did not save.
+    const trackRejected = (reason: "duplicate" | "validation_error" | "save_failed") => {
+      trackPendoEvent("daily_checkin_rejected", {
+        reason,
+        category: category || "none",
+        focus_area_count: selectedFocusAreaIds.length,
+        content_length: trimmed.length,
+        timezone,
+      });
+    };
+
     startTransition(async () => {
       try {
         const response = await fetch("/api/check-in", {
@@ -111,6 +123,7 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
         }
 
         if (payload?.status === "validation_error") {
+          trackRejected("validation_error");
           toast("Progress entry required", {
             description: "Write one small win before submitting.",
           });
@@ -118,6 +131,7 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
         }
 
         if (payload?.status === "duplicate") {
+          trackRejected("duplicate");
           toast("Already checked in today", {
             description: "You already got 1% better today.",
           });
@@ -127,6 +141,7 @@ export function EntryForm({ focusAreas }: EntryFormProps) {
         }
 
         if (!response.ok || payload?.status === "save_failed") {
+          trackRejected("save_failed");
           toast("Couldn't save entry", {
             description: "Couldn’t save your progress. Try again.",
           });

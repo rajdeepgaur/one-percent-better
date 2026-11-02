@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import {
   calculateNextStreak,
   isCheckInCategory,
   type CheckInCategory,
 } from "@/lib/checkin";
+import { trackPendoServerEvent } from "@/lib/server/pendo-track";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getLocalDateIso, resolveTimeZone } from "@/lib/timezone";
 
@@ -158,6 +159,27 @@ export async function POST(request: Request) {
   if (streakError) {
     return NextResponse.json({ status: "save_failed" }, { status: 500 });
   }
+
+  // Pendo: daily check-in saved and streak recalculated. Sent after the
+  // response so tracking never delays or breaks the save.
+  const previousLongestStreak = streak?.longest_streak || 0;
+  after(() =>
+    trackPendoServerEvent({
+      event: "daily_checkin_saved",
+      visitorId: user.id,
+      accountId: user.id,
+      properties: {
+        category: category || "none",
+        focus_area_count: focusAreaIds.length,
+        content_length: rawContent.length,
+        timezone: timeZone,
+        current_streak: next.currentStreak,
+        longest_streak: next.longestStreak,
+        is_new_longest_streak: next.longestStreak > previousLongestStreak,
+        local_entry_date: todayLocalDate,
+      },
+    })
+  );
 
   return NextResponse.json({ status: "saved" });
 }
