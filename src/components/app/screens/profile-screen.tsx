@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { AppApiError, fetchProfileData, queryKeys, type ProfileData } from "@/lib/app-api";
+import { clearPendoSession } from "@/lib/pendo";
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -120,6 +121,7 @@ export function ProfileScreen() {
         return;
       }
 
+      clearPendoSession();
       router.push("/");
       router.refresh();
     });
