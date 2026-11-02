@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
+import { trackPendoServerEvent } from "@/lib/server/pendo-track";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -9,13 +10,20 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (user) {
+      // A missing profile row means this is the user's first sign-in.
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .maybeSingle();
+
       await supabase.from("profiles").upsert(
         {
           id: user.id,
@@ -25,6 +33,22 @@ export async function GET(request: Request) {
         },
         { onConflict: "id" }
       );
+
+      // Pendo: OAuth sign-in finished and a session was established.
+      if (!exchangeError) {
+        after(() =>
+          trackPendoServerEvent({
+            event: "sign_in_completed",
+            visitorId: user.id,
+            accountId: user.id,
+            properties: {
+              provider: user.app_metadata.provider || "unknown",
+              is_new_user: !existingProfile,
+              next_path: next.slice(0, 200),
+            },
+          })
+        );
+      }
     }
   }
 

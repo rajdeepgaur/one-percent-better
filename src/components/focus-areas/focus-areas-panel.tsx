@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { type FocusAreaSummary } from "@/lib/app-api";
+import { trackPendoEvent } from "@/lib/pendo";
 
 type FocusAreasPanelProps = {
   focusAreas: FocusAreaSummary[];
@@ -46,6 +47,8 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
       return;
     }
 
+    const existingFocusAreaCount = focusAreas.length;
+
     startTransition(async () => {
       try {
         const response = await fetch("/api/app/focus-areas", {
@@ -60,7 +63,7 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
         });
 
         const payload = (await response.json().catch(() => null)) as
-          | { status?: string }
+          | { status?: string; data?: { id?: string } }
           | null;
 
         if (response.status === 401 || payload?.status === "session_expired") {
@@ -84,6 +87,14 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
           });
           return;
         }
+
+        // Pendo: new focus area stored.
+        trackPendoEvent("focus_area_created", {
+          focus_area_id: payload?.data?.id || null,
+          title_length: trimmedTitle.length,
+          has_why: trimmedWhy.length > 0,
+          existing_focus_area_count: existingFocusAreaCount,
+        });
 
         setTitle("");
         setWhy("");
@@ -117,6 +128,9 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
       return;
     }
 
+    const original = focusAreas.find((focusArea) => focusArea.id === focusAreaId);
+    const newStatus = editStatus;
+
     startTransition(async () => {
       try {
         const response = await fetch(`/api/app/focus-areas/${focusAreaId}`, {
@@ -147,6 +161,19 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
           return;
         }
 
+        // Pendo: saved edit that changed the focus area status.
+        if (original && original.status !== newStatus) {
+          trackPendoEvent("focus_area_status_changed", {
+            focus_area_id: focusAreaId,
+            previous_status: original.status,
+            new_status: newStatus,
+            title_changed: original.title !== trimmedTitle,
+            why_changed: (original.why || "") !== trimmedWhy,
+            progress_logs: original.progressLogs,
+            momentum: original.momentum,
+          });
+        }
+
         setEditingId(null);
         toast.success("Focus area updated", {
           description: "Your direction is up to date.",
@@ -161,6 +188,8 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
   };
 
   const onArchive = (focusAreaId: string) => {
+    const original = focusAreas.find((focusArea) => focusArea.id === focusAreaId);
+
     startTransition(async () => {
       try {
         const response = await fetch(`/api/app/focus-areas/${focusAreaId}`, {
@@ -181,6 +210,15 @@ export function FocusAreasPanel({ focusAreas }: FocusAreasPanelProps) {
           });
           return;
         }
+
+        // Pendo: focus area archived (abandoned).
+        trackPendoEvent("focus_area_archived", {
+          focus_area_id: focusAreaId,
+          previous_status: original?.status || null,
+          progress_logs: original?.progressLogs ?? null,
+          momentum: original?.momentum || null,
+          last_worked_on_label: original?.lastWorkedOnLabel || null,
+        });
 
         toast.success("Focus area archived", {
           description: "You can always create a new direction later.",
